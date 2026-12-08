@@ -6,6 +6,8 @@ K-Menu를 iOS·Android 앱으로 제공하는 클라이언트입니다.
 
 기능 명세는 [`docs/specs/flutter-mobile-app.md`](../docs/specs/flutter-mobile-app.md)에 있습니다.
 
+**예시 메뉴판 모드** — 첫 화면의 `Try a sample menu`는 서버 없이 전체 흐름(후보 → 설명·음성 → 주문 화면)을 보여줍니다. 웹 Static Space에 올린 미리 계산한 결과(`demo/demo.json`, 메뉴판 사진, 음성)를 `config.dart`의 `demoSiteUrl`에서 받아 쓰고, 이 모드의 장바구니는 앱 안에만 둡니다. 음식 사진은 쓰지 않습니다. 배포 분석 서버는 2026-12-08 기준 꺼져 있어(루트 README 상태 표) 직접 찍은 사진의 분석은 동작하지 않습니다.
+
 ## 구조
 
 ```

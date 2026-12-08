@@ -188,6 +188,34 @@ class _CameraScreenState extends State<CameraScreen> {
     }
   }
 
+  /// 예시 메뉴판으로 체험한다. 분석 서버가 꺼져 있어도 후보·상세·음성·장바구니까지
+  /// 볼 수 있게, 미리 분석해 둔 결과를 받아 사진을 찍었을 때와 같은 후보 화면으로 간다.
+  Future<void> _startDemo() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _result = null;
+    });
+    try {
+      final demo = await startDemo();
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => CandidatesScreen(
+            entries: demo.result.menuEntries,
+            photo: demo.photo,
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = e.message);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   /// 화면을 그리는 함수. 값이 바뀔 때마다 Flutter가 이걸 다시 부른다.
   @override
   Widget build(BuildContext context) {
@@ -264,6 +292,21 @@ class _CameraScreenState extends State<CameraScreen> {
                     : () => _pickAndAnalyze(ImageSource.gallery),
                 icon: const Icon(Icons.photo_library),
                 label: const Text('Choose from library'),
+              ),
+              const SizedBox(height: 8),
+
+              // 분석 서버(GPU)는 비용 때문에 꺼 두었다(2026-12-08). 그동안 흐름 전체를 볼 수
+              // 있는 길이다. 서버를 다시 켜면 아래 안내 문구를 지운다(웹의 analysisOff와 같다).
+              OutlinedButton.icon(
+                onPressed: _isLoading ? null : _startDemo,
+                icon: const Icon(Icons.restaurant_menu),
+                label: const Text('Try a sample menu'),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Live photo analysis is switched off for now. '
+                'Try the sample menu to see the full flow.',
+                style: TextStyle(fontSize: 13, color: Colors.black54),
               ),
               const SizedBox(height: 32),
 

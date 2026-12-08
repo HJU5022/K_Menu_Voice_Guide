@@ -33,3 +33,12 @@ const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
   defaultValue: 'https://hajeongun-k-menu.hf.space',
 );
+
+/// 예시 메뉴판(데모) 파일이 있는 웹 주소. 끝의 `/`까지 포함한다.
+///
+/// 앱의 데모 모드는 웹에 올라간 같은 파일(`frontend/client/public/demo/`)을 받아 쓴다.
+/// 데이터와 음성을 앱에 한 벌 더 넣으면 두 곳을 같이 고쳐야 해서다.
+const String demoSiteUrl = String.fromEnvironment(
+  'DEMO_SITE_URL',
+  defaultValue: 'https://hajeongun-k-menu-react.static.hf.space/',
+);
