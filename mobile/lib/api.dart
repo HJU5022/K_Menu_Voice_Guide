@@ -417,9 +417,8 @@ class FoodDetail {
 
   factory FoodDetail.fromJson(Map<String, dynamic> json) {
     final rawDetails = json['details'] as Map<String, dynamic>;
-    // 서버는 "/audio/xxx.wav" 같은 상대 경로를 준다. 재생하려면 서버 주소를
-    // 앞에 붙여 완전한 URL로 만들어야 하는데, 그 조립을 화면마다 반복하지 않도록
-    // 여기서 한 번만 한다.
+    // 서버는 "/audio/xxx.wav" 같은 상대 경로를 준다. 재생하려면 완전한 URL로
+    // 만들어야 하는데, 그 조립을 화면마다 반복하지 않도록 여기서 한 번만 한다(_audioUrl).
     final relativePath = json['narration_audio_path'] as String?;
     final nameRelativePath = json['name_audio_path'] as String?;
     return FoodDetail(
@@ -431,10 +430,9 @@ class FoodDetail {
       narrationText: json['narration_text'] as String,
       style: json['style'] as String,
       ttsStatus: json['tts_status'] as String,
-      audioUrl: relativePath == null ? null : '$apiBaseUrl$relativePath',
+      audioUrl: _audioUrl(relativePath),
       nameTtsStatus: json['name_tts_status'] as String,
-      nameAudioUrl:
-          nameRelativePath == null ? null : '$apiBaseUrl$nameRelativePath',
+      nameAudioUrl: _audioUrl(nameRelativePath),
     );
   }
 
@@ -480,6 +478,8 @@ class FoodDetail {
 /// 첫 요청은 서버가 OCR 모델을 메모리에 올리느라 오래 걸린다(실측 10초, 이후 약 8초).
 /// 호출하는 화면은 그동안 로딩 표시를 유지해야 한다(EC-07).
 Future<AnalyzeResult> analyze(File imageFile) async {
+  // 사용자가 직접 찍거나 고른 사진은 데모가 아니다. 이후 요청은 다시 서버로 간다.
+  stopDemo();
   final request = http.MultipartRequest(
     'POST',
     Uri.parse('$apiBaseUrl/api/analyze'),
@@ -512,6 +512,12 @@ Future<AnalyzeResult> analyze(File imageFile) async {
 /// 사전 생성 캐시가 있으면 사실상 즉시 돌아오지만(실측 0.018초), 캐시에 없는
 /// 조합이면 서버가 그 자리에서 음성을 만드느라 30초 이상 걸릴 수 있다.
 Future<FoodDetail> fetchFood(int foodId) async {
+  if (_demoActive) {
+    final foods = (await _loadDemo())['foods'] as Map<String, dynamic>;
+    final food = foods['$foodId'] as Map<String, dynamic>?;
+    if (food == null) throw ApiException('예시 메뉴판에 없는 음식입니다. (food_id: $foodId)');
+    return FoodDetail.fromJson(food);
+  }
   final http.Response response;
   try {
     response = await http.get(Uri.parse('$apiBaseUrl/api/foods/$foodId'));
@@ -534,6 +540,11 @@ Future<FoodDetail> fetchFood(int foodId) async {
 /// 빈 배열은 오류가 아니라 "아직 등록된 음식이 없음"이다 — 호출하는 화면이 그대로
 /// 알린다(`supported-foods.md` EC-03).
 Future<List<SupportedFood>> fetchSupportedFoods() async {
+  if (_demoActive) {
+    return ((await _loadDemo())['supported'] as List<dynamic>)
+        .map((item) => SupportedFood.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
   final http.Response response;
   try {
     response = await http.get(Uri.parse('$apiBaseUrl/api/foods'));
@@ -673,6 +684,7 @@ Future<CartState> _cartRequest(Future<http.Response> Function() send) async {
 
 /// 지금 카트 상태를 받는다. 처음 보는 카트 ID면 서버가 빈 카트를 준다(EC-05).
 Future<CartState> fetchCart() {
+  if (_demoActive) return Future.value(_demoCartState());
   return _cartRequest(
     () => http.get(
       Uri.parse('$apiBaseUrl/api/cart'),
@@ -689,6 +701,7 @@ Future<CartState> changeCartItem(
   CartAddable item, {
   required int quantityDelta,
 }) {
+  if (_demoActive) return Future.value(_changeDemoCart(item, quantityDelta));
   return _cartRequest(
     () => http.post(
       Uri.parse('$apiBaseUrl/api/cart/items'),
@@ -708,10 +721,134 @@ Future<CartState> changeCartItem(
 
 /// 카트를 비운다.
 Future<CartState> clearCart() {
+  if (_demoActive) {
+    _demoCart.clear();
+    return Future.value(_demoCartState());
+  }
   return _cartRequest(
     () => http.delete(
       Uri.parse('$apiBaseUrl/api/cart'),
       headers: {'X-Cart-Id': cartId},
     ),
   );
+}
+
+// ── 데모 모드 ────────────────────────────────────────────────────────
+// 분석 서버(GPU)가 꺼져 있어도 처음부터 끝까지 써 볼 수 있게 한다. 웹과 같은 방식이다
+// (`frontend/client/src/lib/api.ts`의 데모 부분). 직접 만든 예시 메뉴판 한 장을 실제
+// 파이프라인으로 미리 분석해 둔 결과를 웹에 올라간 정적 파일에서 받는다
+// (`deploy/web-demo/build_demo.py`).
+//
+// 데모 중에는 상세·장바구니도 서버를 부르지 않는다. 꺼진 서버를 부르면 시간 초과까지
+// 기다린 뒤에야 오류가 뜨기 때문이다. 장바구니 규칙은 서버(`src/cart/store.py`)와 같다.
+
+bool _demoActive = false;
+Map<String, dynamic>? _demoData;
+final List<Map<String, dynamic>> _demoCart = [];
+
+/// 예시 데이터를 받는다. 한 번 받으면 앱이 켜져 있는 동안 다시 받지 않는다.
+Future<Map<String, dynamic>> _loadDemo() async {
+  final cached = _demoData;
+  if (cached != null) return cached;
+  final response = await _getDemoFile('demo/demo.json');
+  return _demoData = _decodeJson(response);
+}
+
+Future<http.Response> _getDemoFile(String path) async {
+  final http.Response response;
+  try {
+    response = await http.get(Uri.parse('$demoSiteUrl$path'));
+  } on SocketException {
+    throw ApiException('예시 메뉴판을 받지 못했습니다.\n주소: $demoSiteUrl');
+  }
+  if (response.statusCode != 200) {
+    throw ApiException('예시 메뉴판을 받지 못했습니다. (HTTP ${response.statusCode})');
+  }
+  return response;
+}
+
+/// 예시 메뉴판으로 들어간다. 메뉴판 사진 파일과 미리 계산한 분석 결과를 돌려준다.
+///
+/// 사진을 파일로 받아 두는 이유: 후보 화면은 찍은 사진(File) 위에 상자를 그린다.
+/// 같은 화면을 그대로 쓰려고 예시 사진도 파일로 넘긴다.
+Future<({File photo, AnalyzeResult result})> startDemo() async {
+  final data = await _loadDemo();
+  final image = await _getDemoFile(data['menu_image'] as String);
+  final photo = File('${Directory.systemTemp.path}/k_menu_demo_menu.jpg');
+  await photo.writeAsBytes(image.bodyBytes);
+  _demoActive = true;
+  _demoCart.clear();
+  return (
+    photo: photo,
+    result: AnalyzeResult.fromJson(data['analyze'] as Map<String, dynamic>),
+  );
+}
+
+/// 데모에서 나온다. 이후 요청은 다시 서버로 간다.
+void stopDemo() => _demoActive = false;
+
+/// 음성 경로를 재생할 수 있는 URL로 바꾼다. 데모 음성("demo/audio/...")은 서버가 아니라 웹에 있다.
+String? _audioUrl(String? path) {
+  if (path == null) return null;
+  return path.startsWith('demo/') ? '$demoSiteUrl$path' : '$apiBaseUrl$path';
+}
+
+/// 서버와 같은 가격 표기("₩9,000").
+String _formatKrw(int value) =>
+    '₩${value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}';
+
+/// 서버의 _build_state()와 같은 모양으로 장바구니 전체 상태를 만든다.
+CartState _demoCartState() {
+  var total = 0;
+  var count = 0;
+  var unpriced = false;
+  final items = [
+    for (final line in _demoCart)
+      () {
+        final price = line['price_krw'] as int?;
+        final quantity = line['quantity'] as int;
+        final lineTotal = price == null ? null : price * quantity;
+        count += quantity;
+        if (lineTotal == null) {
+          unpriced = true;
+        } else {
+          total += lineTotal;
+        }
+        return {
+          ...line,
+          'price_krw_display': price == null ? null : _formatKrw(price),
+          'line_total_display': lineTotal == null ? null : _formatKrw(lineTotal),
+        };
+      }(),
+  ];
+  return CartState.fromJson({
+    'items': items,
+    'item_count': count,
+    'total_krw_display': _formatKrw(total),
+    'has_unpriced_items': unpriced,
+  });
+}
+
+/// 서버의 change_quantity()와 같은 규칙: 같은 메뉴판 줄은 합치고, 0 이하가 되면 지운다.
+CartState _changeDemoCart(CartAddable item, int quantityDelta) {
+  String key(Object? foodId, Object? menuText) => '$foodId|${menuText ?? ''}';
+  final wanted = key(item.foodId, item.menuText);
+  final existing = _demoCart
+      .where((line) => key(line['food_id'], line['menu_text']) == wanted)
+      .firstOrNull;
+  if (existing != null) {
+    existing['quantity'] = (existing['quantity'] as int) + quantityDelta;
+  } else {
+    _demoCart.add({
+      'food_id': item.foodId,
+      'name_kr': item.cartNameKr,
+      'name_en': item.cartNameEn,
+      'menu_text': item.menuText,
+      'name_text': item.nameText ?? item.menuText,
+      'price_krw': item.priceKrw,
+      'quantity': quantityDelta,
+    });
+  }
+  _demoCart.removeWhere((line) => (line['quantity'] as int) <= 0);
+  return _demoCartState();
 }

@@ -21,6 +21,8 @@ void main() {
     // 대체 경로이자(EC-01), 카메라가 없는 iOS 시뮬레이터에서 쓰는 유일한 경로다.
     expect(find.text('Take a photo'), findsOneWidget);
     expect(find.text('Choose from library'), findsOneWidget);
+    // 분석 서버가 꺼져 있는 동안 흐름 전체를 볼 수 있는 예시 메뉴판 입구.
+    expect(find.text('Try a sample menu'), findsOneWidget);
   });
 
   testWidgets('첫 실행 안내는 닫은 뒤 자동으로 다시 나타나지 않는다',
