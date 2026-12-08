@@ -85,6 +85,8 @@ const en = {
   // 데모 모드(lib/api.ts) — 서버가 꺼져 있어도 예시 메뉴판 한 장으로 끝까지 써 볼 수 있다.
   tryDemo: "Try a sample menu",
   demoNotice: "Demo · sample menu",
+  // 분석 서버(GPU)는 비용 때문에 꺼 두었다(2026-12-08). 서버를 다시 켜면 이 문구를 지운다.
+  analysisOff: "Live photo analysis is switched off for now. Try the sample menu to see the full flow.",
 
   // 읽는 중
   processingEyebrow: "READING YOUR MENU",
@@ -230,6 +232,7 @@ const ko: typeof en = {
   cameraHelper: "주문 전에 한국어 원문을 함께 확인하세요. 고르는 것을 돕는 안내입니다.",
   tryDemo: "예시 메뉴판으로 체험",
   demoNotice: "데모 · 예시 메뉴판",
+  analysisOff: "실제 사진 분석은 지금 꺼져 있습니다. 예시 메뉴판으로 전체 흐름을 체험해 보세요.",
 
   processingEyebrow: "메뉴판을 읽는 중",
   processingTitle: "알 만한 음식을 찾고 있습니다.",

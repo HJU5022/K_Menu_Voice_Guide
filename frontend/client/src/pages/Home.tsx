@@ -324,6 +324,7 @@ export default function Home() {
             {/* 메뉴판이 없거나 분석 서버가 꺼져 있어도 흐름 전체를 볼 수 있는 길(lib/api.ts의 데모). */}
             <Button variant="outline" className="secondary-button" onClick={handleDemo}><Utensils size={18} /> {t.tryDemo}</Button>
           </div>
+          <p className="camera-notice">{t.analysisOff}</p>
           {cameraNotice && (
             <p className="camera-notice" role="status">
               {cameraNotice === "denied"

@@ -14,7 +14,7 @@
 
 만드는 것(frontend/client/public/demo/):
   menu.jpg    예시 메뉴판
-  demo.json   분석 결과 + 메뉴판 음식의 상세 + 지원 음식 목록
+  demo.json   분석 결과(음식 사진 주소는 비움) + 메뉴판 음식의 상세 + 지원 음식 목록
   audio/      나레이션·이름 음성 m4a (static/tts_cache의 wav를 줄인 것)
 
 [주의] 맥 전용이다. 메뉴판 글꼴(Apple SD Gothic Neo)과 음성 변환(afconvert)이 macOS 기본 제공이라
@@ -142,6 +142,10 @@ def main() -> None:
     render_menu(menu_path)
     result = analyze_image(str(menu_path))
     check_analysis(result)
+    # [왜] 음식 사진은 넣지 않는다(웹은 사진 자리에 이름 첫 글자를 띄운다). 사진 출처인 AI Hub 데이터는
+    # 이용정책상 AI 학습용으로만 쓸 수 있고 국외 반출에는 별도 합의가 필요하다(2026-12-08 확인).
+    for c in result["candidates"]:
+        c["thumbnail_url"] = c["thumbnail_attribution"] = None
 
     foods = {str(c["food_id"]): food_detail(c["food_id"]) for c in result["candidates"]}
     # GET /api/foods(list_foods)와 같은 모양·순서. 설정 창의 지원 음식 목록이 서버 없이도 보이게 한다.

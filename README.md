@@ -5,8 +5,8 @@
 
 | | 주소 | 지금 살아있는지 |
 |---|---|---|
-| 웹 | <https://hajeongun-k-menu-react.static.hf.space> | 화면이 뜨면 정상 |
-| API | <https://hajeongun-k-menu.hf.space/api/foods> | 음식 50개가 JSON으로 나오면 정상. **예정 주소이며 2026-10-20 기준 미가동** — HF에서 Docker Space 호스팅에 PRO 구독이 필요해 아직 만들지 못함 |
+| 웹 | <https://hajeongun-k-menu-react.static.hf.space> | '예시 메뉴판으로 체험'을 눌러 음식 카드·설명·음성이 나오면 정상 |
+| API | <https://hajeongun-k-menu.hf.space/api/foods> | 음식 50개가 JSON으로 나오면 정상. **예정 주소이며 2026-12-08 기준 미가동** — HF에서 Docker Space 호스팅에 PRO 구독이 필요하고 GPU(T4)를 켜 두면 월 약 288달러라 만들지 않음. 그동안 직접 올린 사진의 분석은 동작하지 않고, 웹은 예시 메뉴판 체험만 연다 |
 | 팀 저장소 | <https://github.com/aihuman-7th/proj1-c> | 팀 기간(2026.08) 기록 |
 
 ```bash
@@ -17,7 +17,7 @@ curl -s -o /dev/null -w "api %{http_code}\n" https://hajeongun-k-menu.hf.space/a
 둘 다 `200`(웹은 `302`도 정상)이면 서비스 전체가 살아 있다. API가 `503`과 함께
 `The space is paused`를 돌려주면 **GPU Space가 일시정지된 상태**다 — 유료 T4 Space라 쓰지 않을 때
 멈춰두며, 관리자가 Space를 다시 시작해야 한다. 웹은 무료 Static Space라 항상 떠 있지만,
-API가 멈춰 있으면 화면만 보이고 분석·음성은 동작하지 않는다.
+API가 멈춰 있으면 직접 올린 사진의 분석은 동작하지 않는다. '예시 메뉴판으로 체험'은 미리 계산해 웹에 함께 올린 결과(`deploy/web-demo/build_demo.py`)라 API 없이도 후보·설명·음성까지 동작한다.
 
 > KDT AI Human 7기 1차 프로젝트 · 팀 C · 개발 기간 14일
 > 왜 만들었고 무엇을 달성했는가(근거·실측·한계)는 [`docs/기획서.md`](docs/기획서.md)에 있다.
@@ -481,6 +481,8 @@ TTS 학습·평가에 쓴 음성은 **팀원 본인이 직접 녹음하고 서�
 - 문서와 데모에 쓰는 메뉴판 이미지는 실제 식당 메뉴판을 베끼지 않고 **직접 만든 합성 이미지**다.
 - 음식 사진을 화면에 띄울 때는 `thumbnail_attribution`(출처 문구)을 **반드시 함께 표시한다.**
   사진만 나오고 출처가 빠지는 경우가 없도록 웹·앱 스펙의 AC로 못 박았다.
+- 웹의 예시 메뉴판 체험은 2026-12-08부터 음식 사진 없이 이름 첫 글자를 보여준다. 사진 출처인
+  AI Hub 데이터는 이용정책상 AI 학습용으로만 쓸 수 있고 국외 반출에는 별도 합의가 필요하기 때문이다.
 
 ### 안전
 
