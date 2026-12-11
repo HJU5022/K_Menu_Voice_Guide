@@ -45,7 +45,7 @@
 |---|---|---|
 | 1안 | 전체 학습 | 데이터 39,000장 규모로 대형 모델을 처음부터 학습시키면 과적합·학습 시간 부담 → 미선택 |
 | 2안 | LoRA · QLoRA | PaddleOCR 인식 모델은 LoRA 적용 사례가 드물고, 이미 mobile 모델 자체가 경량이라 이득이 적음 → 미선택 |
-| 3안 | mobile + 양자화(paddleslim) | **선택.** `korean_PP-OCRv5_mobile_rec` 사전학습 가중치로 전체 파인튜닝(현재 `finetune.py` 구현 상태) → 추론 시간·메모리 제약이 있는 Space 배포에 적합. *(2026-08-21 정정: 당시 전제였던 "HF Spaces **ZeroGPU**"는 폐기됐다 — ZeroGPU는 PyTorch 전용이라 PaddleOCR이 GPU를 쓸 수 없다. 실제 배포는 전용 GPU(T4 small) Docker Space다 — `docs/specs/fastapi-space-deploy.md`.)* 양자화는 파인튜닝 완료 후 순서대로 진행: ① 파인튜닝만으로 90% 인식률 확보 확인 → ② paddleslim으로 양자화 → ③ 양자화 후 재측정, 90% 밑으로 떨어지면 양자화 없는 mobile 가중치로 롤백 |
+| 3안 | mobile + 양자화(paddleslim) | **선택.** `korean_PP-OCRv5_mobile_rec` 사전학습 가중치로 전체 파인튜닝(현재 `finetune.py` 구현 상태) → 추론 시간·메모리 제약이 있는 Space 배포에 적합. *(2026-08-21 정정: ZeroGPU는 PyTorch 전용이라 PaddleOCR이 GPU를 쓸 수 없다. 그래서 2026-08-23부터 전용 GPU(T4 small) Docker Space로 배포했다. 2026-12-11 갱신: 무료 ZeroGPU Space에 다시 시험 배포하고, OCR은 GPU 없이 CPU로 돌린다 — `docs/specs/fastapi-space-deploy.md`.)* 양자화는 파인튜닝 완료 후 순서대로 진행: ① 파인튜닝만으로 90% 인식률 확보 확인 → ② paddleslim으로 양자화 → ③ 양자화 후 재측정, 90% 밑으로 떨어지면 양자화 없는 mobile 가중치로 롤백 |
 
 **학습 하이퍼파라미터 결정 경위** *(2026-08-21 정정: 실제로는 4차까지 진행됨. 아래 이전 표의 "1차"는 실제 3차, "2차"는 실제 4차)*
 

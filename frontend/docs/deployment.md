@@ -11,8 +11,8 @@
 ## What
 
 배포처는 **Hugging Face의 무료 static Space**로 정해졌다(`hajeongun/K_Menu_react`). 계산은 전부
-GPU API Space가 하고 여기에는 빌드 결과물만 올린다 — 화면 쪽에도 계산을 두면 GPU 비용이 두 배가
-되기 때문이다. static SDK는 컨테이너 빌드 단계가 없어 배포가 몇 초에 끝난다.
+API Space(무료 ZeroGPU Gradio Space, 2026-12-11 하정운 결정 — `docs/specs/fastapi-space-deploy.md`)가
+하고 여기에는 빌드 결과물만 올린다. static SDK는 컨테이너 빌드 단계가 없어 배포가 몇 초에 끝난다.
 
 1. 빌드할 때 `VITE_API_BASE_URL`에 API Space 주소를 넣는다.
 2. `pnpm run build`가 `frontend/dist/public/`에 정적 파일을 만든다.

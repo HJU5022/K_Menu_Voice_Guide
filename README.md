@@ -6,7 +6,7 @@
 | | 주소 | 지금 살아있는지 |
 |---|---|---|
 | 웹 | <https://hajeongun-k-menu-react.static.hf.space> | '예시 메뉴판으로 체험'을 눌러 음식 카드·설명·음성이 나오면 정상 |
-| API | <https://hajeongun-k-menu.hf.space/api/foods> | 음식 50개가 JSON으로 나오면 정상. **예정 주소이며 2026-12-08 기준 미가동** — HF에서 Docker Space 호스팅에 PRO 구독이 필요하고 GPU(T4)를 켜 두면 월 약 288달러라 만들지 않음. 그동안 직접 올린 사진의 분석은 동작하지 않고, 웹은 예시 메뉴판 체험만 연다 |
+| API | <https://hajeongun-k-menu.hf.space/api/foods> | 음식 50개가 JSON으로 나오면 정상. **예정 주소이며 2026-12-11 기준 미가동** — 무료 ZeroGPU Gradio Space로 다시 올리는 중이다([`docs/specs/fastapi-space-deploy.md`](docs/specs/fastapi-space-deploy.md)). 그동안 직접 올린 사진의 분석은 동작하지 않고, 웹은 예시 메뉴판 체험만 연다 |
 | 팀 저장소 | <https://github.com/aihuman-7th/proj1-c> | 팀 기간(2026.08) 기록 |
 
 ```bash
@@ -15,8 +15,8 @@ curl -s -o /dev/null -w "api %{http_code}\n" https://hajeongun-k-menu.hf.space/a
 ```
 
 둘 다 `200`(웹은 `302`도 정상)이면 서비스 전체가 살아 있다. API가 `503`과 함께
-`The space is paused`를 돌려주면 **GPU Space가 일시정지된 상태**다 — 유료 T4 Space라 쓰지 않을 때
-멈춰두며, 관리자가 Space를 다시 시작해야 한다. 웹은 무료 Static Space라 항상 떠 있지만,
+`The space is paused`를 돌려주면 **API Space가 일시정지된 상태**라 관리자가 Space를 다시 시작해야
+한다. 잠든 Space는 첫 요청 때 깨어나며, 깨어나는 시간은 아직 재지 않았다(`docs/specs/fastapi-space-deploy.md` AC-08). 웹은 무료 Static Space라 항상 떠 있지만,
 API가 멈춰 있으면 직접 올린 사진의 분석은 동작하지 않는다. '예시 메뉴판으로 체험'은 미리 계산해 웹에 함께 올린 결과(`deploy/web-demo/build_demo.py`)라 API 없이도 후보·설명·음성까지 동작한다.
 
 > KDT AI Human 7기 1차 프로젝트 · 팀 C · 개발 기간 14일
@@ -127,18 +127,20 @@ flowchart TD
 | 2 | `src/text_gen/` | 선택된 음식 | 상세 텍스트 6개 + 내레이션 텍스트 1개 |
 | 3 | `src/tts/` | 내레이션 텍스트 + 스타일 | WAV 음성 |
 
-계산은 GPU Space 한 곳에 몰고, 화면은 무료 Static Space에 둔다. 웹에도 계산을 두면 GPU 비용이
-두 배가 되기 때문이다.
+계산은 API Space 한 곳에 몰고, 화면은 무료 Static Space에 둔다. API Space는 무료 ZeroGPU
+Gradio Space다(2026-12-11 하정운 결정, 시험 배포). `deploy/api-space/app.py`가 `K_Menu_Talk.py`의
+경로를 Gradio 서버에 붙여 띄우고, OCR은 CPU로 돌며, 음성은 미리 만든 캐시만 쓴다.
+2026-08-23부터 쓴 유료 Docker·T4 Space 방식은 [Spec의 "이전 방식" 절](docs/specs/fastapi-space-deploy.md)에 남겼다.
 
 ```mermaid
 flowchart LR
     subgraph free["무료 Static Space"]
         W[React 웹<br/>빌드 산출물만]
     end
-    subgraph paid["유료 Docker Space · T4 GPU"]
-        A["K_Menu_Talk.py<br/>FastAPI"]
-        O[OCR]
-        T[TTS]
+    subgraph zero["무료 ZeroGPU Gradio Space"]
+        A["app.py → K_Menu_Talk.py<br/>Gradio 서버 + FastAPI 경로"]
+        O["OCR (CPU)"]
+        T[음성 캐시]
         A --- O
         A --- T
     end
@@ -161,7 +163,7 @@ flowchart LR
 | 설명 텍스트 | 팀이 작성해 Supabase에 넣은 문장을 조회·조합 — **런타임에 외부 LLM을 쓰지 않는다** |
 | 서버 | FastAPI (`K_Menu_Talk.py`, 엔드포인트 6개) |
 | 클라이언트 | React + TypeScript + Vite (`frontend/`) · Flutter (`mobile/`) |
-| 배포 | Hugging Face Spaces — Docker(T4 GPU) + Static |
+| 배포 | Hugging Face Spaces — ZeroGPU Gradio(API, 무료) + Static(웹) |
 
 배포 중인 TTS 체크포인트는 **9차** `instruct_trained_lr5e-6_ep40 / checkpoint-epoch-31`
 (lr 5e-6 · rank 16 · alpha 32 · 40 epoch), `LORA_SCALE` 0.15다.
@@ -240,7 +242,9 @@ flowchart LR
 | 사전 생성 캐시 실측 | **1.8ms** (n=50) |
 | OCR 92상자 처리 | CPU 22.8초 → **GPU 0.8초** |
 
-배포된 서버(T4 Space)에서 직접 잰 값은 아래와 같다(2026-08-28, 네트워크 왕복 포함).
+이전 배포(유료 T4 Docker Space)에서 직접 잰 값은 아래와 같다(2026-08-28, 네트워크 왕복 포함).
+무료 ZeroGPU Space는 OCR이 CPU로 돌아 분석이 이보다 느리다. 시험 Space 실측은
+[`docs/specs/fastapi-space-deploy.md`](docs/specs/fastapi-space-deploy.md)에 있고, 배포한 뒤 이 표를 다시 잰다.
 
 | 요청 | Space 기동 직후 첫 요청 | 그 다음부터 |
 |---|---|---|
@@ -390,7 +394,7 @@ python -m pytest
 
 | | Space | 무엇이 올라가나 |
 |---|---|---|
-| API | `hajeongun/K_Menu` (Docker, T4 GPU) — 예정, 2026-10-20 기준 미생성(HF PRO 구독 필요) | 저장소 전체 |
+| API | `hajeongun/K_Menu` (ZeroGPU Gradio, 무료) — 예정, 2026-12-11 기준 미생성 | 서버 코드(`mobile`·`eval`·`frontend`·`tests`·`docs` 제외) + 음성 캐시 + `deploy/api-space/`의 Space 파일 |
 | 웹 | `hajeongun/K_Menu_react` (Static, 무료) | `pnpm run build` 결과물만 |
 
 ```bash
@@ -416,7 +420,7 @@ frontend/space/deploy.sh hajeongun/K_Menu_react              # 웹 빌드 결과
 ```
 proj1-c/
 ├── K_Menu_Talk.py        API 진입점 (FastAPI). 화면을 갖지 않고 엔드포인트 6개만 노출한다
-├── Dockerfile            API를 올리는 GPU Docker Space용 이미지
+├── Dockerfile            이전 배포 방식(유료 Docker·T4 Space)의 이미지. ZeroGPU Space는 쓰지 않는다
 ├── requirements.txt      API·OCR·TTS가 쓰는 파이썬 패키지
 │
 ├── src/                  실제 로직 → src/README.md
@@ -433,7 +437,7 @@ proj1-c/
 ├── tests/                pytest — 모델·DB를 부르지 않고 로직만 검사 → tests/README.md
 ├── eval/                 모델 성능 측정과 그 원본 기록 → eval/README.md
 ├── docs/                 기획서 · Spec · 문구 기준 · 화면 캡처 → docs/README.md
-├── deploy/api-space/     API Space 배포 스크립트와 Space 설정
+├── deploy/api-space/     API Space 진입 파일(app.py)·설치 목록·Space 설정·배포 스크립트
 ├── data/                 데이터 받는 법·변환법만 (파일 자체는 git 제외) → data/README.md
 └── models/               HF Hub 모델 ID 기록 → models/README.md
 ```
