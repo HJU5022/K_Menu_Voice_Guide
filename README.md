@@ -6,7 +6,7 @@
 | | 주소 | 지금 살아있는지 |
 |---|---|---|
 | 웹 | <https://hajeongun-k-menu-react.static.hf.space> | '예시 메뉴판으로 체험'을 눌러 음식 카드·설명·음성이 나오면 정상 |
-| API | <https://hajeongun-k-menu.hf.space/api/foods> | 음식 50개가 JSON으로 나오면 정상. **예정 주소이며 2026-12-11 기준 미가동** — 무료 ZeroGPU Gradio Space로 다시 올리는 중이다([`docs/specs/fastapi-space-deploy.md`](docs/specs/fastapi-space-deploy.md)). 그동안 직접 올린 사진의 분석은 동작하지 않고, 웹은 예시 메뉴판 체험만 연다 |
+| API | <https://hajeongun-k-menu.hf.space/api/foods> | 음식 50개가 JSON으로 나오면 정상. 2026-12-11부터 무료 ZeroGPU Gradio Space에서 동작한다([`docs/specs/fastapi-space-deploy.md`](docs/specs/fastapi-space-deploy.md)) |
 | 팀 저장소 | <https://github.com/aihuman-7th/proj1-c> | 팀 기간(2026.08) 기록 |
 
 ```bash
@@ -243,8 +243,8 @@ flowchart LR
 | OCR 92상자 처리 | CPU 22.8초 → **GPU 0.8초** |
 
 이전 배포(유료 T4 Docker Space)에서 직접 잰 값은 아래와 같다(2026-08-28, 네트워크 왕복 포함).
-무료 ZeroGPU Space는 OCR이 CPU로 돌아 분석이 이보다 느리다. 시험 Space 실측은
-[`docs/specs/fastapi-space-deploy.md`](docs/specs/fastapi-space-deploy.md)에 있고, 배포한 뒤 이 표를 다시 잰다.
+무료 ZeroGPU Space는 OCR이 CPU로 돌아 분석이 이보다 느리다. 2026-12-11 배포 뒤 예시 메뉴판 분석은
+첫 요청 23.4초, 그다음 13.4초였다(네트워크 왕복 포함). 잠든 Space가 깨어나는 시간은 아직 재지 않았다.
 
 | 요청 | Space 기동 직후 첫 요청 | 그 다음부터 |
 |---|---|---|
@@ -394,7 +394,7 @@ python -m pytest
 
 | | Space | 무엇이 올라가나 |
 |---|---|---|
-| API | `hajeongun/K_Menu` (ZeroGPU Gradio, 무료) — 예정, 2026-12-11 기준 미생성 | 서버 코드(`mobile`·`eval`·`frontend`·`tests`·`docs` 제외) + 음성 캐시 + `deploy/api-space/`의 Space 파일 |
+| API | `hajeongun/K_Menu` (ZeroGPU Gradio, 무료, 2026-12-11 배포) | 서버 코드(`mobile`·`eval`·`frontend`·`tests`·`docs` 제외) + 음성 캐시 + `deploy/api-space/`의 Space 파일 |
 | 웹 | `hajeongun/K_Menu_react` (Static, 무료) | `pnpm run build` 결과물만 |
 
 ```bash
