@@ -74,7 +74,7 @@ detail_screen      ──▶ GET /api/foods/{id}     ──▶ details 6개 + �
 
 ### 1. 서버를 먼저 띄운다 (로컬 서버로 돌릴 때만)
 
-기본값은 배포된 서버(`https://hajeongun-k-menu.hf.space`)라, 평소에는 이 단계가 필요 없습니다(단 2026-10-20 기준 이 Space는 HF PRO 구독 전이라 아직 없어서, 그동안은 로컬 서버가 필요합니다). 맥에서 고친 서버 코드를 앱으로 확인하고 싶을 때만 띄웁니다. 저장소 루트에서:
+기본값은 배포된 서버(`https://hajeongun-k-menu.hf.space`)라, 평소에는 이 단계가 필요 없습니다(이 Space는 2026-12-11부터 무료 ZeroGPU Space에서 동작합니다). 맥에서 고친 서버 코드를 앱으로 확인하고 싶을 때만 띄웁니다. 저장소 루트에서:
 
 ```bash
 uvicorn K_Menu_Talk:app --host 0.0.0.0 --port 8000
