@@ -21,7 +21,7 @@
 
 - **해결 목표**: 무료 ZeroGPU Gradio Space 한 곳에 `K_Menu_Talk.py`의 API 경로를 그대로 올리고, 새 Supabase 프로젝트에 연결한다. 호스팅 비용은 0원이다.
 - **성공 기준**:
-  1. `src/`의 파이썬 코드와 `K_Menu_Talk.py`를 고치지 않는다. 코드 쪽에서 새로 만들거나 고치는 파일은 `deploy/api-space/` 아래의 Space 전용 파일과 새 SQL 하나(`src/db/migrations/0004_…`)뿐이다. 함께 고칠 문서는 How에 적는다.
+  1. `src/`의 파이썬 코드와 `K_Menu_Talk.py`를 고치지 않는다. 코드 쪽에서 새로 만들거나 고치는 파일은 `deploy/api-space/` 아래의 Space 전용 파일과 새 SQL 하나(`src/db/migrations/0003_…`)뿐이다. 함께 고칠 문서는 How에 적는다.
   2. 웹·앱이 부르는 경로(`/api/analyze`, `/api/foods`, `/api/foods/{id}`, `/api/cart`, `/api/cart/items`, `/audio/…`)가 지금과 같은 계약으로 응답한다.
   3. 깨어 있는 Space에서 예시 메뉴판(`frontend/client/public/demo/menu.jpg`) 분석이 웹의 요청 제한 시간 90초(`frontend/client/src/lib/api.ts`) 안에 끝난다.
   4. 음성은 미리 만든 캐시 100개만 쓴다. 음식 50개 전부 `tts_status: "ok"`다.
@@ -55,7 +55,7 @@
 ## How
 
 - **대상 파일**
-  - 새로: `deploy/api-space/app.py`, `deploy/api-space/requirements.txt`, `deploy/api-space/packages.txt`, `src/db/migrations/0004_…sql`.
+  - 새로: `deploy/api-space/app.py`, `deploy/api-space/requirements.txt`, `deploy/api-space/packages.txt`, `src/db/migrations/0003_…sql`.
   - 고침: `deploy/api-space/README.md`(Space 설정), `deploy/api-space/deploy.sh`(위 파일들을 스냅샷 루트에 복사).
 - **Space 설정**(`deploy/api-space/README.md` 머리말): `sdk: gradio`, `sdk_version: 6.33.0`, `python_version: "3.12"`, `app_file: app.py`. 하드웨어는 Space 설정에서 ZeroGPU로 고른다. ZeroGPU는 파이썬 3.10·3.12와 PyTorch 2.8 이상만 지원한다.
 - **진입 파일 `app.py`의 순서**
@@ -80,8 +80,8 @@
 - **음성은 캐시만 쓴다.** `TTS_VENV_PYTHON`은 설정하지 않는다. 캐시 100개(나레이션 `food_{id}_{STYLE}.wav` 50개, 이름 `name_{id}.wav` 50개)를 스냅샷에 넣는다. 저장소는 `.gitignore`가 `static/`을 막으므로 `git add -f static/tts_cache`로 넣고, `.gitattributes`에 `*.wav filter=lfs …`를 둔다(EC-05). 캐시 파일을 찾는 곳은 `src/pipeline.py`의 `_load_cached_audio`다.
 - **새 Supabase 프로젝트 준비**
   1. 하정운이 기존 계정에 새 프로젝트를 만든다. 무료 플랜은 활성 프로젝트를 2개까지 둘 수 있고, 일시정지된 프로젝트는 세지 않는다.
-  2. SQL 편집기에서 `0001` → `0002`를 실행한다. `0003`은 옛 프로젝트 주소로 바꾸는 파일이라 실행하지 않는다.
-  3. `0004`(새로 만듦)로 사진 주소를 정리한다. `0002`의 사진 주소 50개는 모두 옛 프로젝트를 가리켜 그대로 두면 깨진 주소가 나간다.
+  2. SQL 편집기에서 `0001` → `0002`를 실행한다.
+  3. `0003`(새로 만듦)으로 사진 주소를 정리한다. `0002`의 사진 주소 50개는 모두 옛 프로젝트를 가리켜 그대로 두면 깨진 주소가 나간다.
      - AI Hub 사진 37행은 `thumbnail_url`과 `thumbnail_attribution`을 NULL로 바꾼다. 하정운이 2026-12-08에 정한 기준을 따른 것이다. AI Hub 데이터는 이용정책상 AI 학습용으로만 쓸 수 있고, 국외 반출에는 별도 합의가 필요하다(README "학습 데이터·이미지" 절).
      - 웹은 값이 비어 있을 때만 이름 첫 글자를 보여 주므로(`Home.tsx`의 `candidate.thumbnail_url ?` 분기) 빈 문자열이 아니라 NULL이어야 한다.
      - Wikimedia 13행도 NULL로 둔다(하정운 결정, 2026-12-11). 13개만 사진이 나오면 나머지 37개와 화면이 들쭉날쭉해지기 때문이다. 웹의 예시 메뉴판 체험도 2026-12-08부터 사진 없이 이름 첫 글자를 보여 준다. 나중에 보여 주기로 하면 2026-10-20 백업본을 새 프로젝트 저장소(`food-thumbnails/selected_photos/`)에 올리고 그 13행의 주소만 채운다.
@@ -89,7 +89,7 @@
 - **Space Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`(새 프로젝트의 공개 키). 새 형식 `sb_publishable_…` 키도 `supabase` 2.34.1의 `create_client`가 받는다(2026-12-11 로컬 macOS에서 확인). 그 키로 실제 읽기가 되는지는 AC-03에서 확인한다.
 - **구현과 같은 변경에서 함께 고칠 문서**: 지금 코드(Docker·T4)를 설명하고 있어 이번에는 고치지 않는다.
   - `AGENTS.md` 19행(배포 구조), `README.md`(9·18·130~164·241~243행 근처), `deploy/api-space/README.md` 본문, `frontend/docs/deployment.md` 14행.
-  - `docs/specs/ocr-finetuning.md` 48행(ZeroGPU 폐기 메모), `src/db/README.md` 마이그레이션 표(0004 추가), `.env.example`의 `TTS_VENV_PYTHON` 설명.
+  - `docs/specs/ocr-finetuning.md` 48행(ZeroGPU 폐기 메모), `src/db/README.md` 마이그레이션 표(사진 비우기 SQL 추가), `.env.example`의 `TTS_VENV_PYTHON` 설명.
   - 새 Space 이름이 `hajeongun/K_Menu`가 아니면 `frontend/space/deploy.sh`의 기본 API 주소.
 - **미정** (하정운이 정한다): 최종 배포처. 무료 ZeroGPU는 시험 단계이고, AC 결과를 보고 확정한다.
 
@@ -106,7 +106,7 @@
 - THEN: 90초 안에 200, `status: candidates_found`, 후보 목록을 받는다.
 
 **AC-03 · 새 DB 공개 읽기**
-- GIVEN: 새 프로젝트에 `0001`·`0002`·`0004`를 실행했다.
+- GIVEN: 새 프로젝트에 `0001`·`0002`·`0003`을 실행했다.
 - WHEN: 서버를 연결하기 전에 공개 키로 4개 표를 직접 읽는다.
 - THEN: `foods` 50행, `food_details` 350행, `food_narration` 50행, `menu_modifiers` 492행이 나온다.
 
@@ -126,7 +126,7 @@
 - THEN: 두 응답 모두 `access-control-allow-origin`이 정확히 한 번 있다. 2026-12-11 시험 Space는 CORS 설정 없이도 이 헤더를 돌려줬으므로, `app.py`의 `CORSMiddleware`와 겹쳐 두 번 나오지 않는지 확인한다.
 
 **AC-07 · 사진 주소**
-- GIVEN: `0004`를 실행했다.
+- GIVEN: `0003`을 실행했다.
 - WHEN: 음식 50개의 상세를 요청한다.
 - THEN: 50개 모두 `thumbnail_url`과 `thumbnail_attribution`이 null이다.
 
