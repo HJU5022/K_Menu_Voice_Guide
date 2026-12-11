@@ -1,0 +1,31 @@
+# ZeroGPU Gradio Space 설치 목록 — deploy.sh가 스냅샷 루트의 requirements.txt로 복사한다.
+# 루트 requirements.txt는 쓰지 않는다. 리눅스에서 paddlepaddle-gpu(cu129)와 버전 없는
+# torch·qwen-tts를 깔기 때문이다. 근거: docs/specs/fastapi-space-deploy.md
+#
+# gradio·spaces는 Space가 README의 sdk_version에 맞춰 따로 깐다. fastapi·starlette·pydantic·
+# python-multipart·uvicorn·httpx는 gradio 6.33.0이 함께 깔므로 적지 않는다.
+
+# OCR — 2026-12-11 시험 ZeroGPU Space에서 설치·실행을 확인한 버전. Paddle은 CPU판이다.
+paddlepaddle==3.3.1
+paddleocr==3.7.0
+opencv-python==4.6.0.66
+opencv-contrib-python==4.10.0.84
+numpy==1.26.4
+shapely==2.1.2
+pyclipper==1.4.0
+rapidfuzz==3.14.5
+pyyaml==6.0.2
+tqdm
+cython
+Pillow
+requests
+packaging
+huggingface_hub
+
+# ZeroGPU 조건(PyTorch 2.8 이상)과 K_Menu_Talk.py의 torch import 때문에만 넣는다.
+# TTS는 캐시만 쓰므로 qwen-tts·peft·torchaudio는 넣지 않는다.
+torch==2.9.1
+
+# DB
+supabase==2.34.1
+python-dotenv==1.2.4
